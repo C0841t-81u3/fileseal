@@ -56,3 +56,4 @@ on the roadmap before this should be trusted with anything sensitive.
 ## License
 MIT (suggested — add a LICENSE file before publishing).
 # fileseal
+# fileseal
