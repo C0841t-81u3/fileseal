@@ -7,20 +7,24 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# --- Working CLI target -----------------------------------------------------
-# Requires OpenSSL (apt: libssl-dev / brew: openssl / vcpkg: openssl).
 find_package(OpenSSL REQUIRED)
+
+add_library(fileseal_core STATIC src/crypto.cpp)
+target_include_directories(fileseal_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_options(fileseal_core PRIVATE -Wall -Wextra)
+target_link_libraries(fileseal_core PUBLIC OpenSSL::SSL OpenSSL::Crypto)
 
 add_executable(fileseal src/main.cpp)
 target_compile_options(fileseal PRIVATE -Wall -Wextra)
-target_link_libraries(fileseal PRIVATE OpenSSL::SSL OpenSSL::Crypto)
+target_link_libraries(fileseal PRIVATE fileseal_core)
 
-# --- GUI frontend (Dear ImGui, drag-and-drop) -------------------------------
-# Build with: cmake -DBUILD_GUI=ON ..
-# This pulls in Dear ImGui so the GUI target has somewhere to grow from; the
-# CLI above is fully functional on its own and does not need this.
-option(BUILD_GUI "Fetch Dear ImGui and prepare the GUI frontend target" OFF)
+enable_testing()
+add_executable(fileseal_tests tests/test_fileseal.cpp)
+target_compile_options(fileseal_tests PRIVATE -Wall -Wextra)
+target_link_libraries(fileseal_tests PRIVATE fileseal_core)
+add_test(NAME fileseal_tests COMMAND fileseal_tests)
 
+option(BUILD_GUI "Build the Dear ImGui drag-and-drop GUI frontend (fileseal-gui)" OFF)
 if(BUILD_GUI)
     include(FetchContent)
     FetchContent_Declare(
@@ -30,14 +34,22 @@ if(BUILD_GUI)
     )
     FetchContent_MakeAvailable(imgui)
 
-    find_package(glfw3 QUIET)
-    if(NOT glfw3_FOUND)
-        message(WARNING "glfw3 not found — install libglfw3-dev to build the GUI target. "
-                         "Dear ImGui sources were still fetched to ${imgui_SOURCE_DIR}.")
-    endif()
+    find_package(glfw3 REQUIRED)
+    find_package(OpenGL REQUIRED)
 
-    message(STATUS "Dear ImGui fetched at ${imgui_SOURCE_DIR}.")
-    message(STATUS "TODO: add a fileseal-gui target (src/gui_main.cpp) backed by GLFW + OpenGL3,")
-    message(STATUS "      reusing the hash/encrypt/decrypt functions in src/main.cpp as a library,")
-    message(STATUS "      with native drag-and-drop wired through GLFW's file-drop callback.")
+    add_executable(fileseal-gui
+        src/gui_main.cpp
+        ${imgui_SOURCE_DIR}/imgui.cpp
+        ${imgui_SOURCE_DIR}/imgui_draw.cpp
+        ${imgui_SOURCE_DIR}/imgui_tables.cpp
+        ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+        ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+        ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+    )
+    target_include_directories(fileseal-gui PRIVATE
+        ${imgui_SOURCE_DIR}
+        ${imgui_SOURCE_DIR}/backends
+    )
+    target_compile_options(fileseal-gui PRIVATE -Wall -Wextra)
+    target_link_libraries(fileseal-gui PRIVATE fileseal_core glfw OpenGL::GL)
 endif()
