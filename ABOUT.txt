@@ -1,5 +1,5 @@
 GitHub "About" description:
-CLI file integrity and encryption tool — SHA-256 hashing + AES-256-CBC encryption via OpenSSL — Dear ImGui GUI in progress.
+CLI file integrity and encryption tool — SHA-256 hashing + AES-256-CBC encryption via OpenSSL — Dear ImGui GUI.
 
 GitHub "Topics" (tags):
 cpp, openssl, encryption, aes-256, sha256, file-integrity, cybersecurity, cli-tool

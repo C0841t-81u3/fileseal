@@ -1,59 +1,32 @@
 # fileseal
 
-A file integrity and encryption utility built on OpenSSL's EVP API —
-SHA-256 hashing, hash verification, and AES-256-CBC encryption with
-PBKDF2 (100,000 rounds) key derivation from a password. The CLI is fully
-functional today, verified with a full encrypt→decrypt round trip and
-wrong-password rejection; a Dear ImGui drag-and-drop GUI is the next
-milestone.
+A file integrity and authenticated encryption utility built on OpenSSL's EVP
+API — streaming SHA-256 hashing, constant-time hash verification, batch
+directory manifests, and **AES-256-GCM** authenticated encryption with
+PBKDF2-HMAC-SHA256 (200,000 rounds). Includes both a CLI (`fileseal`) and a
+Dear ImGui drag-and-drop desktop frontend (`fileseal-gui`).
 
-## Features (CLI, working now)
-- `hash` — SHA-256 of a file
-- `verify` — compare a file's hash against an expected value
-- `encrypt` / `decrypt` — AES-256-CBC with a random salt + IV per file
-  (format: `[16-byte salt][16-byte IV][ciphertext]`), password-derived key
-  via PBKDF2-HMAC-SHA256
+## Features
+- `hash` / `verify` — streaming SHA-256 hashing and case-insensitive constant-time verification
+- `hash-dir` / `verify-dir` — recursive directory SHA-256 manifest generation and verification
+- `encrypt` / `decrypt` — authenticated **AES-256-GCM** (`[4B "FSL2"][16B salt][12B nonce][ciphertext][16B GCM tag]`) with tamper detection and backward-compatible legacy CBC decryption
+- **Dear ImGui GUI (`fileseal-gui`)**: native GLFW drag-and-drop window for hashing, verification, and encryption/decryption
 
 ## Build
-Requires OpenSSL (`apt install libssl-dev`, `brew install openssl`, or the
-vcpkg/Conan equivalent).
+Requires OpenSSL (`libssl-dev`).
 ```bash
 cmake -S . -B build
 cmake --build build
-./build/fileseal hash document.pdf
-./build/fileseal encrypt document.pdf "a strong passphrase" --out document.sealed
-./build/fileseal decrypt document.sealed "a strong passphrase" --out document.pdf
+ctest --test-dir build --output-on-failure
 ```
 
-### GUI build (in progress)
+### Build with Dear ImGui GUI
+Requires `libglfw3-dev` and OpenGL (`libgl-dev`).
 ```bash
 cmake -S . -B build -DBUILD_GUI=ON
+cmake --build build
+./build/fileseal-gui
 ```
-This fetches [Dear ImGui](https://github.com/ocornut/imgui) via CMake
-`FetchContent` so the GUI target has a base to build from. The
-drag-and-drop window itself is not implemented yet — see the `TODO` in
-`CMakeLists.txt`.
-
-## Usage
-```bash
-fileseal hash <file>
-fileseal verify <file> <expected-sha256>
-fileseal encrypt <file> <password> --out <file.sealed>
-fileseal decrypt <file.sealed> <password> --out <file>
-```
-
-## Security notes
-This is a portfolio/learning project, not an audited cryptographic tool.
-AES-256-CBC without an HMAC is vulnerable to ciphertext tampering —
-adding an authenticated mode (AES-GCM) or an HMAC-then-encrypt scheme is
-on the roadmap before this should be trusted with anything sensitive.
-
-## Roadmap
-- [ ] Switch to AES-256-GCM (authenticated encryption)
-- [ ] Dear ImGui drag-and-drop window (GLFW file-drop callback)
-- [ ] Batch mode for hashing/verifying whole directories
 
 ## License
-MIT (suggested — add a LICENSE file before publishing).
-# fileseal
-# fileseal
+MIT — see [LICENSE](LICENSE).
